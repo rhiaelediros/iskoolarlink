@@ -1,0 +1,18 @@
+# Installed packages (re-created with "npm install")
+node_modules/
+
+# Private settings and environment credentials
+.env
+.env.*
+!.env.example
+
+# Uploaded student documents and photos (private files)
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Logs and editor/OS files
+*.log
+npm-debug.log*
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grade sheet – IskoolarLink Administrator</title>
+  <link rel="icon" href="/assets/images/logo-mark.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/pages/dashboard.css">
+  <link rel="stylesheet" href="/css/pages/users.css">
+  <link rel="stylesheet" href="/css/pages/review.css">
+  <link rel="stylesheet" href="/css/pages/students.css">
+  <link rel="stylesheet" href="/css/pages/sections.css">
+  <link rel="stylesheet" href="/css/pages/grades.css">
+
+  <script type="module" src="/js/admin/grade-sheet.js"></script>
+</head>
+<body class="portal is-loading" data-role="admin">
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portal-sidebar"></aside>
+
+    <div class="portal-body">
+      <header class="portal-mobilebar" id="portal-mobilebar"></header>
+      <header class="portal-topbar" id="portal-topbar"></header>
+
+      <main class="portal-main" id="main">
+        <div class="dash">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title" id="sheet-title">Grade sheet</h1>
+              <nav class="crumbs" aria-label="Breadcrumb">
+                <a href="/pages/admin/grades.html">Grade Management</a>
+                <span aria-hidden="true">/</span> <span id="crumb-section"></span>
+              </nav>
+            </div>
+            <a class="btn btn-secondary page-head-action" href="/pages/admin/grades.html">← All classes</a>
+          </div>
+
+          <!-- Class summary -->
+          <section class="stat-grid" aria-label="Class figures">
+            <div class="card stat-card">
+              <p class="stat-label">Section · Units</p>
+              <p class="stat-value"><span class="stat-number grade-stat-text" id="stat-section">–</span></p>
+              <p class="dash-muted grade-stat-note" id="stat-term"></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Students</p>
+              <p class="stat-value"><span class="stat-number" id="stat-students">–</span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Encoded</p>
+              <p class="stat-value"><span class="stat-number" id="stat-encoded">–</span><span class="stat-note" id="stat-drafts"></span></p>
+            </div>
+            <div class="card stat-card">
+              <p class="stat-label">Released</p>
+              <p class="stat-value"><span class="stat-number" id="stat-released">–</span><span class="stat-note" id="stat-last-release"></span></p>
+            </div>
+          </section>
+
+          <!-- The sheet -->
+          <form class="card dash-card" id="sheet-form" novalidate aria-labelledby="sheet-heading">
+            <div class="queue-head">
+              <h2 class="dash-card-title" id="sheet-heading">Final grades</h2>
+              <p class="dash-muted grade-hint" id="grade-hint">Type the grade or its shortcut: 1 = 1.00, 11 = 1.25, 12 = 1.50, 13 = 1.75 … i = INC, d = DRP. Enter or ↓ goes to the next student. Clear a draft to remove it.</p>
+              <div class="grade-tools">
+                <button type="button" class="btn btn-secondary" id="template-button">Download template</button>
+                <button type="button" class="btn btn-secondary" id="import-button">Import CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table accounts-table grade-sheet">
+                <thead>
+                  <tr>
+                    <th scope="col">Student ID</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Grade</th>
+                    <th scope="col">Remarks</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <p class="dash-muted grade-empty" id="rows-empty" hidden>No students are registered in this class yet. Assign students to the section first.</p>
+
+            <div class="grade-actions">
+              <p class="dash-muted" id="unsaved-note" aria-live="polite"></p>
+              <button type="submit" class="btn btn-secondary" id="save-button">Save drafts</button>
+              <button type="button" class="btn btn-primary" id="release-button">Release grades</button>
+            </div>
+          </form>
+
+          <!-- Valid grades and their shortcuts -->
+          <details class="card dash-card grade-scale">
+            <summary class="dash-card-title" id="scale-title">Valid grades and shortcuts</summary>
+            <div class="table-wrap">
+              <table class="data-table scale-table">
+                <thead><tr><th scope="col">Grade</th><th scope="col">Type</th><th scope="col">Remark</th></tr></thead>
+                <tbody id="scale-rows"></tbody>
+              </table>
+            </div>
+            <ul class="scale-specials" id="scale-specials"></ul>
+          </details>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ CORRECT A RELEASED GRADE ============ -->
+  <dialog class="dialog" id="correct-dialog" aria-labelledby="correct-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="correct-title">Correct a released grade</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <form id="correct-form" novalidate>
+      <div class="dialog-body">
+        <p class="dialog-text" id="correct-text"></p>
+        <div class="field">
+          <label class="label" for="correct-grade">New grade</label>
+          <input class="input grade-correct-input" id="correct-grade" name="grade" type="text" inputmode="decimal"
+                 maxlength="4" autocomplete="off" spellcheck="false" placeholder="e.g. 1.25 or INC"
+                 aria-describedby="correct-preview grade-error">
+          <p class="field-hint" id="correct-preview"></p>
+          <p class="field-error" id="grade-error"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="correct-reason">Reason for the correction</label>
+          <textarea class="input textarea" id="correct-reason" name="reason" rows="3" maxlength="1000"
+                    aria-describedby="reason-hint reason-error" required></textarea>
+          <p class="field-hint" id="reason-hint">Kept in the grade’s history. At least 10 characters. The student is notified.</p>
+          <p class="field-error" id="reason-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="correct-submit">Save correction</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ IMPORT GRADES FROM A CSV FILE ============ -->
+  <dialog class="dialog grade-import-dialog" id="import-dialog" aria-labelledby="import-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="import-title">Import grades</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+
+    <!-- Step 1: choose the file -->
+    <form id="import-form" novalidate>
+      <div class="dialog-body">
+        <ol class="grade-import-steps">
+          <li><strong>Download template</strong> on the grade sheet. It lists this class's students.</li>
+          <li>Fill the <strong>grade</strong> column with full grades: 1.00, 1.25 … 5.00, INC or DRP. Leave a row blank to skip it.</li>
+          <li>In Excel: <strong>Save As → CSV UTF-8</strong>. Then choose the file below.</li>
+        </ol>
+        <div class="field">
+          <label class="label" for="import-file">CSV file</label>
+          <input class="input" id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="file-error">
+          <p class="field-error" id="file-error"></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-primary" id="check-button">Check file</button>
+      </div>
+    </form>
+
+    <!-- Step 2: what the file contains -->
+    <div id="import-preview" hidden>
+      <div class="dialog-body">
+        <p class="dialog-text" id="import-file-name"></p>
+        <ul class="grade-import-totals" id="import-totals"></ul>
+        <div class="table-wrap grade-import-wrap" tabindex="0" role="region" aria-label="Rows of the file">
+          <table class="data-table grade-import-table">
+            <thead><tr><th scope="col">Row</th><th scope="col">Student</th><th scope="col">Grade</th><th scope="col">Result</th></tr></thead>
+            <tbody id="import-rows"></tbody>
+          </table>
+        </div>
+        <p class="field-hint">Nothing is saved yet. The grades go into the sheet; check them, then press <strong>Save drafts</strong>.</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="import-back">Choose another file</button>
+        <button type="button" class="btn btn-primary" id="import-apply">Put into the sheet</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ GRADE HISTORY ============ -->
+  <dialog class="dialog dialog-wide" id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="history-title">Grade history</h2>
+      <button type="button" class="dialog-close" data-dialog-close aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-text" id="history-who"></p>
+      <ol class="grade-history" id="history-list"></ol>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" data-dialog-close>Close</button>
+    </div>
+  </dialog>
+</body>
+</html>
